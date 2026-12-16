@@ -1,0 +1,120 @@
+---
+import 'bootstrap/dist/css/bootstrap.min.css';
+import '@fortawesome/fontawesome-free/css/all.min.css';
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Galería de fotos</title>
+  </head>
+  <body>
+    <main class="container py-3" x-data="galeria" @keydown.escape.window="ampliada = null">
+      <div class="row g-2 mb-3">
+        <div class="col-md-4">
+          <label class="form-label" for="titulo">Título</label>
+          <input id="titulo" type="text" class="form-control" x-model="titulo" />
+        </div>
+        <div class="col-md-5">
+          <label class="form-label" for="subtitulo">Subtítulo</label>
+          <input id="subtitulo" type="text" class="form-control" x-model="subtitulo" />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label" for="plantilla">Plantilla</label>
+          <select id="plantilla" class="form-select" x-model.number="plantilla">
+            <option value="2">2 fotos por página</option>
+            <option value="8">8 fotos por página</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row g-2 mb-3">
+        <div class="col-4">
+          <button type="button" class="btn btn-info btn-lg w-100 px-1" @click="$refs.archivos.click()">Añadir</button>
+          <input type="file" accept="image/*" multiple hidden x-ref="archivos" @change="anadir($event)" />
+        </div>
+        <div class="col-4">
+          <button type="button" class="btn btn-success btn-lg w-100 px-1" @click="descargar()">Descargar</button>
+        </div>
+        <div class="col-4">
+          <button type="button" class="btn btn-secondary btn-lg w-100 px-1" @click="limpiar()">Limpiar</button>
+        </div>
+      </div>
+
+      <div class="alert alert-danger" x-show="errores.length" x-cloak>
+        <ul class="mb-0">
+          <template x-for="error in errores"><li x-text="error"></li></template>
+        </ul>
+      </div>
+
+      <!-- Sortable (forceFallback) mete un clon del elemento en la rejilla; sin esto Alpine lo inicializaría sin el ámbito del x-for -->
+      <div
+        class="row rejilla"
+        x-init="$el._x_ignoreMutationObserver = true"
+        x-sort.ghost="mover($item, $position)"
+        x-sort:config="{ forceFallback: true, filter: '.btn', fallbackTolerance: 5, scrollSensitivity: 100, scrollSpeed: 20, delay: 200, delayOnTouchOnly: true }"
+      >
+        <template x-for="(foto, i) in fotos" :key="foto.id">
+          <div class="col-6 col-md-3 mb-3" x-sort:item="foto.id">
+            <img
+              class="img-thumbnail miniatura"
+              :src="foto.url"
+              :alt="'Foto ' + (i + 1)"
+              draggable="false"
+              @pointerdown="pulsar($event)"
+              @click="ampliar(foto, $event)"
+            />
+            <div class="d-flex gap-2 mt-2">
+              <button type="button" class="btn btn-secondary flex-fill" aria-label="Girar" @click="girar(foto)">
+                <i class="fa-solid fa-rotate-left"></i>
+              </button>
+              <button type="button" class="btn btn-danger flex-fill" aria-label="Eliminar" @click="eliminar(foto)">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </div>
+          </div>
+        </template>
+      </div>
+
+      <template x-if="cargando">
+        <div>
+          <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true">
+            <div class="modal-dialog modal-dialog-centered">
+              <div class="modal-content">
+                <div class="modal-body text-center py-4">
+                  <div class="spinner-border mb-2" aria-hidden="true"></div>
+                  <p class="mb-0" x-text="cargando"></p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-backdrop show"></div>
+        </div>
+      </template>
+
+      <template x-if="ampliada">
+        <div class="visor" role="dialog" aria-modal="true" aria-label="Foto ampliada" @click="ampliada = null">
+          <button type="button" class="btn-close btn-close-white" aria-label="Cerrar"></button>
+          <img :src="ampliada" alt="Foto ampliada" />
+        </div>
+      </template>
+    </main>
+  </body>
+</html>
+
+<style is:global>
+  [x-cloak] { display: none !important; }
+  html:has(body.sorting) { scroll-behavior: auto; }
+  .rejilla > div { cursor: grab; }
+  .miniatura { height: 21vh; max-width: 100%; display: block; margin: 0 auto; object-fit: contain; }
+  .btn i { pointer-events: none; }
+  .sortable-ghost { opacity: .35; }
+  .sortable-fallback { opacity: .9; cursor: grabbing; }
+  .visor {
+    position: fixed; inset: 0; z-index: 1060; padding: .75rem;
+    background: rgba(0, 0, 0, .85); cursor: zoom-out;
+  }
+  .visor img { width: 100%; height: 100%; object-fit: contain; }
+  .visor .btn-close { position: absolute; top: 1rem; right: 1rem; }
+</style>
